@@ -164,6 +164,7 @@ app.post('/register', upload.fields([{ name: 'id_front', maxCount: 1 }, { name: 
       return res.status(400).send(V.register({ num: Number.isFinite(num) ? num : 1, theme: theme(req), values: { name, phone, email }, errors }));
     }
     const rec = await db.insertRegistration({ num, name, phone, email, front: { data: f ? f.buffer : null, type: ft }, back: { data: b ? b.buffer : null, type: bt } });
+    if (DEMO) return res.send(V.success({ rec: { num, name, phone, email }, theme: theme(req) }));
     res.redirect(303, '/done/' + rec.num);
   } catch (e) {
     if (e && e.code === 'TAKEN') return res.status(409).send(V.message({ theme: theme(req), title: 'الرقم محجوز', text: 'حد تاني خد الرقم ده. اختار رقم تاني.' }));
