@@ -238,3 +238,7 @@ html[data-theme="light"] .alert{color:#a11221;background:#fff0f0}
   .btn{width:auto}
   .form .btn{width:100%}
 }
+/* demo / preview */
+.demo-banner{background:linear-gradient(90deg,#f7c65a,#ffd98a);color:#2a1a00;text-align:center;font-size:11.5px;font-weight:800;padding:8px 12px}
+.demo-chip{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:999px;background:rgba(247,198,90,.14);border:1px solid rgba(247,198,90,.45);color:#f7c65a;font-size:11.5px;font-weight:800}
+html[data-theme="light"] .demo-chip{color:#8a5b00}

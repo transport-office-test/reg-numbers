@@ -2,8 +2,10 @@
 const express = require('express');
 const multer = require('multer');
 const crypto = require('crypto');
-const db = require('./db');
+const DEMO = process.env.DEMO_MODE === '1';
+const db = DEMO ? require('./demo-store') : require('./db');
 const V = require('./views');
+if (DEMO) V.setDemo(true);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -52,6 +54,7 @@ function setSession(res, req, payload) {
   });
 }
 function isAdmin(req) {
+  if (DEMO) return true;
   const s = session(req);
   return !!(s && s.role === 'admin');
 }
@@ -145,8 +148,10 @@ app.post('/register', upload.fields([{ name: 'id_front', maxCount: 1 }, { name: 
     const b = (req.files || {}).id_back && req.files.id_back[0];
     const ft = f ? sniff(f.buffer) : null;
     const bt = b ? sniff(b.buffer) : null;
-    if (!f || !ft) errors.push('ارفع صورة البطاقة (وش) — JPG أو PNG.');
-    if (!b || !bt) errors.push('ارفع صورة البطاقة (ظهر) — JPG أو PNG.');
+    if (!DEMO) {
+      if (!f || !ft) errors.push('ارفع صورة البطاقة (وش) — JPG أو PNG.');
+      if (!b || !bt) errors.push('ارفع صورة البطاقة (ظهر) — JPG أو PNG.');
+    }
     if (!errors.length) {
       const dup = await db.findByPhone(phone);
       if (dup) errors.push('رقم التليفون ده مسجل بالفعل بالرقم ' + dup.num + '.');
@@ -158,7 +163,7 @@ app.post('/register', upload.fields([{ name: 'id_front', maxCount: 1 }, { name: 
     if (errors.length) {
       return res.status(400).send(V.register({ num: Number.isFinite(num) ? num : 1, theme: theme(req), values: { name, phone, email }, errors }));
     }
-    const rec = await db.insertRegistration({ num, name, phone, email, front: { data: f.buffer, type: ft }, back: { data: b.buffer, type: bt } });
+    const rec = await db.insertRegistration({ num, name, phone, email, front: { data: f ? f.buffer : null, type: ft }, back: { data: b ? b.buffer : null, type: bt } });
     res.redirect(303, '/done/' + rec.num);
   } catch (e) {
     if (e && e.code === 'TAKEN') return res.status(409).send(V.message({ theme: theme(req), title: 'الرقم محجوز', text: 'حد تاني خد الرقم ده. اختار رقم تاني.' }));
@@ -283,6 +288,7 @@ app.use((err, req, res, next) => {
 });
 
 db.init().then(async () => {
+  if (DEMO) { console.log('DEMO MODE: no data is stored'); return app.listen(PORT, () => console.log('listening on ' + PORT)); }
   if (!(await db.getSetting('admin_user', ''))) await db.setSetting('admin_user', process.env.ADMIN_USER || 'admin');
   if (!(await db.getSetting('admin_hash', ''))) await db.setSetting('admin_hash', hashPassword(process.env.ADMIN_PASS || 'preview1234'));
   app.listen(PORT, () => console.log('listening on ' + PORT));

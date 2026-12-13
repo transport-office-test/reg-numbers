@@ -1,6 +1,8 @@
 'use strict';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FONT = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">`;
+let DEMO = false;
+const setDemo = (v) => { DEMO = !!v; };
 const FAVICON = `<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1a36'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%2325d0b4' font-family='Arial'%3E%23%3C/text%3E%3C/svg%3E">`;
 
 function shell({ title, theme, body, cls = '' }) {
@@ -15,6 +17,7 @@ ${FONT}${FAVICON}
 <link rel="stylesheet" href="/styles.css?v=1">
 </head>
 <body class="${cls}">
+${DEMO ? '<div class="demo-banner">معاينة — بيانات تجريبية، ومفيش أي بيانات حقيقية بتتحفظ</div>' : ''}
 ${body}
 <script src="/client.js?v=1" defer></script>
 </body>
@@ -121,7 +124,7 @@ ${topbar({ right: `<a class="pill-link" href="/">رجوع</a>` })}
       ${uploadBox({ label: 'صورة البطاقة — ظهر', name: 'id_back', side: 'back' })}
     </div>
     <button class="btn primary" type="submit">تأكيد التسجيل</button>
-    <p class="tiny">بياناتك وصور البطاقة بتتحفظ عند المسؤول بس، ومش بتظهر لحد تاني.</p>
+    <p class="tiny">${DEMO ? 'دي معاينة: الصور مش بتترفع على السيرفر ولا بتتحفظ.' : 'بياناتك وصور البطاقة بتتحفظ عند المسؤول بس، ومش بتظهر لحد تاني.'}</p>
   </form>
 </main>`;
   return shell({ title: `تسجيل الرقم ${num}`, theme, body });
@@ -133,8 +136,8 @@ ${topbar({})}
 <main class="wrap center">
   <section class="panel done">
     <div class="tick">✓</div>
-    <h1>تم التسجيل</h1>
-    <p class="muted">احتفظ بالرقم ده، هو رقمك في الكشف.</p>
+    <h1>${DEMO ? 'تم التسجيل (معاينة)' : 'تم التسجيل'}</h1>
+    <p class="muted">${DEMO ? 'شكل الرسالة اللي هتظهر للمستخدم بعد التسجيل — في المعاينة مفيش بيانات محفوظة.' : 'احتفظ بالرقم ده، هو رقمك في الكشف.'}</p>
     <div class="big-num">${rec.num}</div>
     <div class="done-info">
       <div><span>الاسم</span><b>${esc(rec.name)}</b></div>
@@ -223,6 +226,7 @@ ${topbar({ right: `<a class="pill-link" href="/admin">رجوع</a>` })}
     <span class="num-badge">${rec.num}</span>
     <h1>${esc(rec.name)}</h1>
     <p class="muted">${new Date(rec.created_at).toLocaleString('ar-EG')}</p>
+    ${DEMO ? '<span class="demo-chip">بيانات تجريبية — مش شخص حقيقي</span>' : ''}
   </section>
   <section class="panel">
     <div class="done-info wide">
@@ -234,11 +238,11 @@ ${topbar({ right: `<a class="pill-link" href="/admin">رجوع</a>` })}
   <section class="panel">
     <div class="panel-head"><h2>صور البطاقة</h2></div>
     <div class="photos">
-      <figure><a href="/admin/photo/${rec.num}/front" target="_blank" rel="noopener"><img src="/admin/photo/${rec.num}/front" alt="البطاقة وش" loading="lazy"></a><figcaption>وش البطاقة — اضغط للتكبير</figcaption></figure>
-      <figure><a href="/admin/photo/${rec.num}/back" target="_blank" rel="noopener"><img src="/admin/photo/${rec.num}/back" alt="البطاقة ظهر" loading="lazy"></a><figcaption>ظهر البطاقة — اضغط للتكبير</figcaption></figure>
+      <figure><a href="${DEMO ? '/demo/front.png' : '/admin/photo/' + rec.num + '/front'}" target="_blank" rel="noopener"><img src="${DEMO ? '/demo/front.png' : '/admin/photo/' + rec.num + '/front'}" alt="البطاقة وش" loading="lazy"></a><figcaption>وش البطاقة — اضغط للتكبير</figcaption></figure>
+      <figure><a href="${DEMO ? '/demo/back.png' : '/admin/photo/' + rec.num + '/back'}" target="_blank" rel="noopener"><img src="${DEMO ? '/demo/back.png' : '/admin/photo/' + rec.num + '/back'}" alt="البطاقة ظهر" loading="lazy"></a><figcaption>ظهر البطاقة — اضغط للتكبير</figcaption></figure>
     </div>
   </section>
-  <section class="panel">
+  ${DEMO ? '' : `<section class="panel">
     <form class="form" method="post" action="/admin/n/${rec.num}/edit">
       ${field({ label: 'الاسم', name: 'name', value: rec.name, required: true })}
       ${field({ label: 'التليفون', name: 'phone', value: rec.phone, required: true, type: 'tel' })}
@@ -248,7 +252,7 @@ ${topbar({ right: `<a class="pill-link" href="/admin">رجوع</a>` })}
     <form method="post" action="/admin/n/${rec.num}/delete" onsubmit="return confirm('متأكد إنك عايز تحذف تسجيل الرقم ${rec.num}؟')">
       <button class="btn danger" type="submit">حذف التسجيل وفك الرقم</button>
     </form>
-  </section>
+  </section>`}
 </main>`;
   return shell({ title: `الرقم ${rec.num}`, theme, body });
 }
@@ -259,4 +263,4 @@ function message({ theme, title, text }) {
   return shell({ title, theme, body });
 }
 
-module.exports = { shell, home, register, success, lookup, adminLogin, adminHome, adminRecord, message };
+module.exports = { setDemo, shell, home, register, success, lookup, adminLogin, adminHome, adminRecord, message };
