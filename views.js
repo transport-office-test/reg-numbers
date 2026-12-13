@@ -5,6 +5,15 @@ let DEMO = false;
 const setDemo = (v) => { DEMO = !!v; };
 const FAVICON = `<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1a36'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%2325d0b4' font-family='Arial'%3E%23%3C/text%3E%3C/svg%3E">`;
 
+
+function fmtWhen(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  const date = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' }).format(d);
+  const time = new Intl.DateTimeFormat('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(d);
+  return date + ' — ' + time;
+}
+
 function shell({ title, theme, body, cls = '' }) {
   return `<!doctype html>
 <html lang="ar" dir="rtl" data-theme="${theme}">
@@ -225,14 +234,13 @@ ${topbar({ right: `<a class="pill-link" href="/admin">رجوع</a>` })}
   <section class="hero compact">
     <span class="num-badge">${rec.num}</span>
     <h1>${esc(rec.name)}</h1>
-    <p class="muted">${new Date(rec.created_at).toLocaleString('ar-EG')}</p>
+    <p class="muted">اتسجل في ${fmtWhen(rec.created_at)}</p>
     ${DEMO ? '<span class="demo-chip">بيانات تجريبية — مش شخص حقيقي</span>' : ''}
   </section>
   <section class="panel">
     <div class="done-info wide">
       <div><span>التليفون</span><b dir="ltr"><a href="tel:${esc(rec.phone)}">${esc(rec.phone)}</a></b></div>
       <div><span>الإيميل</span><b dir="ltr">${rec.email ? esc(rec.email) : '—'}</b></div>
-      <div><span>الرقم</span><b>${rec.num}</b></div>
     </div>
   </section>
   <section class="panel">
